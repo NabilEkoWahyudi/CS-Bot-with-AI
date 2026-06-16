@@ -1,0 +1,157 @@
+// Prisma Schema — CS-Bot
+// Dokumentasi: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+generator erd {
+  provider = "prisma-erd-generator"
+  output   = "../ERD.svg"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 1. TABEL ADMIN
+model Admin {
+  nomorPegawai String   @id // PK: ID Unik Pegawai
+  email        String   @unique // UK: Notifikasi/SSO
+  username     String   @unique // UK: Login
+  password     String
+  name         String
+  bagian       String
+  role         String   @default("STAFF") // SUPERADMIN / STAFF
+  isRegistered Boolean  @default(false) // Status Approval oleh Superadmin
+  createdAt    DateTime @default(now())
+
+  // Relasi: Admin menangani banyak Tiket (jika diambil alih)
+  tickets Ticket[]
+}
+
+// 2. TABEL CUSTOMER
+model Customer {
+  whatsappNumber String   @id // PK: ID Unik (No. WA)
+  name           String? // Nama Customer (opsional)
+  createdAt      DateTime @default(now())
+
+  // Relasi: Customer memiliki banyak Tiket
+  tickets Ticket[]
+}
+
+// 3. TABEL TICKET
+model Ticket {
+  id       String @id @default(uuid()) // PK: UUID
+  status   String @default("OPEN") // OPEN / ESCALATED / WAITING_STAFF / CLOSED
+  handler  String @default("AI") // AI / HUMAN
+  category String // VISIT / KELUHAN / dsb
+
+  // Foreign Keys
+  customerWa String
+  adminNip   String?
+
+  // [WAITING_STAFF] Timestamp saat sistem mulai menunggu respons staff
+  pendingStaffAt DateTime?
+
+  // Relasi
+  customer Customer  @relation(fields: [customerWa], references: [whatsappNumber])
+  admin    Admin?    @relation(fields: [adminNip], references: [nomorPegawai])
+  messages Message[]
+
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  // Index untuk optimasi query pencarian tiket aktif
+  @@index([customerWa, status])
+  @@index([createdAt])
+}
+
+// 4. TABEL MESSAGE
+model Message {
+  id       String @id @default(uuid()) // PK: UUID
+  text     String // Isi pesan teks (atau placeholder '[Media]' jika pesan berupa gambar)
+  sender   String // BOT / CUSTOMER / ADMIN
+  ticketId String
+
+  // [MEDIA] Gambar dikompres via sharp → disimpan sebagai Base64 di kolom ini
+  mediaData     String? // Base64 gambar yang sudah dikompres (~50-150KB)
+  mediaType     String? // Jenis: 'image', 'document', 'video', 'audio'
+  mediaAnalysis String? // Hasil analisa Gemini Vision API (teks deskripsi gambar)
+
+  // Relasi ke Tiket dengan Cascade Delete
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  // Index untuk optimasi query & keperluan cron job arsip
+  @@index([ticketId])
+  @@index([createdAt])
+}
+
+// 5. TABEL AI_KNOWLEDGE
+model AiKnowledge {
+  // PK: Format mudah dibaca → AI-YYYYMMDD-HHMMSS-XXXX
+  // Contoh: AI-20260518-143022-B7F1
+  // Dibuat oleh kode di ai.routes.js
+  id              String    @id
+  question        String    @unique // @unique agar seed.js bisa upsert by question
+  answer          String // Pedoman AI / Isi pengumuman
+  isActive        Boolean   @default(true)
+  // [BROADCAST] Jika true, knowledge ini juga dikirimkan sebagai pesan massal ke semua customer
+  isBroadcast     Boolean   @default(false)
+  broadcastSentAt DateTime? // Kapan terakhir dibroadcast
+  createdAt       DateTime  @default(now())
+
+  // Relasi ke riwayat broadcast
+  broadcasts Broadcast[]
+
+  // Index untuk optimasi pencarian RAG
+  @@index([isActive])
+}
+
+// 8. TABEL BROADCAST — Riwayat pengiriman pesan massal
+model Broadcast {
+  // PK: Format mudah dibaca → BCAST-YYYYMMDD-HHMMSS-XXXX
+  // Contoh: BCAST-20260518-143022-C9E3
+  // Dibuat oleh kode di broadcast.service.js
+  id          String    @id
+  knowledgeId String // FK ke AiKnowledge (String agar cocok dgn UUID-style PK)
+  status      String    @default("PENDING") // PENDING / SENDING / DONE / FAILED
+  totalTarget Int       @default(0) // Total penerima
+  totalSent   Int       @default(0) // Berhasil terkirim
+  totalFailed Int       @default(0) // Gagal
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  // Relasi
+  knowledge AiKnowledge @relation(fields: [knowledgeId], references: [id], onDelete: Cascade)
+
+  // Index untuk filter riwayat broadcast
+  @@index([status])
+  @@index([createdAt])
+}
+
+// 7. TABEL AUDIT LOG — Mencatat semua aktivitas kritis Superadmin
+model AuditLog {
+  // PK: Format mudah dibaca → AUDIT-YYYYMMDD-HHMMSS-XXXX
+  // Contoh: AUDIT-20260518-143022-A3F2
+  // Dibuat oleh kode di admin.routes.js (bukan auto-generate DB)
+  id         String   @id
+  action     String // PASSWORD_CHANGE | PROMOTE | DEMOTE | APPROVE | REJECT | DELETE_USER
+  actorNip   String // NIP Superadmin yang melakukan aksi
+  actorName  String // Nama Superadmin (disimpan agar tetap ada walau akun dihapus)
+  targetNip  String // NIP user yang terkena aksi
+  targetName String // Nama user target
+  detail     String? // Keterangan tambahan
+  createdAt  DateTime @default(now())
+
+  // Index untuk mempercepat query investigasi
+  @@index([actorNip]) // Cari semua aksi oleh satu admin
+  @@index([targetNip]) // Cari semua aksi yang menimpa satu admin
+  @@index([action]) // Cari semua aksi jenis tertentu (misal: PASSWORD_CHANGE)
+  @@index([actorNip, action]) // Kombinasi: aksi siapa + jenis apa
+  @@index([createdAt]) // Urutkan & filter berdasarkan waktu kejadian
+}

@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+/* Tailwind v4: class-based dark mode */
+@custom-variant dark (&:where(.dark, .dark *));
+
+body { margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+
+/* ─── Animasi (GPU-accelerated) ──────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes fadeOverlay {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes softPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.animate-fade-in    { animation: fadeIn 0.3s ease both; }
+.animate-scale-in   { animation: scaleIn 0.25s ease both; }
+.animate-fade-overlay { animation: fadeOverlay 0.2s ease both; }
+.animate-slide-up   { animation: slideUp 0.35s ease both; }
+.animate-soft-pulse { animation: softPulse 2s ease-in-out infinite; }
+
+/* ─── Transisi Ringan ────────────────────────────────────────── */
+button, a, [role="button"] {
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+button:active:not(:disabled) { transform: scale(0.97); }
+
+/* ─── Scrollbar ──────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 100px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* ─── SweetAlert2 ────────────────────────────────────────────── */
+.swal2-popup { border-radius: 1.25rem !important; font-family: 'Inter', sans-serif !important; }
+.swal2-title { font-size: 1.1rem !important; font-weight: 800 !important; }
+.swal2-html-container { font-size: 0.8rem !important; }
+
+/* ─── Page Transition ────────────────────────────────────────── */
+.page-enter-active { animation: fadeIn 0.25s ease both; }
+.page-leave-active { opacity: 0; transition: opacity 0.15s ease; }
+
+/* Transisi dihapus untuk performa maksimal. Jika butuh transisi dark mode, gunakan utilitas Tailwind (misal: transition-colors duration-150) pada elemen yang spesifik */
+
+html.dark { color-scheme: dark; }
+
+/* ─── Body & Main Area ───────────────────────────────────────── */
+html.dark body { background: #0b1120 !important; color: #e2e8f0; }
+
+/* Target: semua element dengan bg putih / bg-[#F4F7F9] / bg-slate */
+html.dark main { background-color: #0b1120 !important; }
+html.dark header { background-color: #111c2e !important; border-color: #1a2940 !important; }
+html.dark section { background-color: #111c2e !important; border-color: #1a2940 !important; }
+
+/* ─── Card Containers (rounded-2xl, rounded-3xl boxes) ───────── */
+html.dark div[class*="bg-white"],
+html.dark div[class*="bg-slate-50"] {
+  background-color: #111c2e !important;
+}
+
+/* ─── Teks ───────────────────────────────────────────────────── */
+html.dark h1, html.dark h2, html.dark h3 { color: #e2e8f0 !important; }
+html.dark p { color: #8b9cb8 !important; }
+html.dark span[class*="text-slate-7"], html.dark span[class*="text-slate-8"],
+html.dark td[class*="text-slate-7"], html.dark p[class*="text-slate-7"],
+html.dark p[class*="text-slate-8"] { color: #cbd5e1 !important; }
+html.dark span[class*="text-slate-4"], html.dark span[class*="text-slate-5"],
+html.dark p[class*="text-slate-4"], html.dark p[class*="text-slate-5"],
+html.dark td[class*="text-slate-5"] { color: #5f7590 !important; }
+
+/* ─── Border ─────────────────────────────────────────────────── */
+html.dark div[class*="border-slate"],
+html.dark section[class*="border-slate"],
+html.dark tr, html.dark thead, html.dark td[class*="border"] {
+  border-color: #1a2940 !important;
+}
+
+/* ─── Input & Select ─────────────────────────────────────────── */
+html.dark input, html.dark select, html.dark textarea {
+  background-color: #0b1120 !important;
+  border-color: #1a2940 !important;
+  color: #e2e8f0 !important;
+}
+html.dark input::placeholder, html.dark textarea::placeholder { color: #3e5471 !important; }
+html.dark input:focus, html.dark select:focus, html.dark textarea:focus {
+  border-color: #0ea5b3 !important;
+  box-shadow: 0 0 0 2px rgba(14,165,179,0.15) !important;
+}
+html.dark option { background-color: #111c2e; color: #e2e8f0; }
+
+/* ─── Table ──────────────────────────────────────────────────── */
+html.dark table { background-color: #111c2e !important; }
+html.dark thead { background-color: #0b1120 !important; }
+html.dark tbody tr { border-color: #1a2940 !important; }
+html.dark tbody tr:hover { background-color: rgba(26,41,64,0.5) !important; }
+
+/* ─── Shadows ────────────────────────────────────────────────── */
+html.dark [class*="shadow"] {
+  box-shadow: 0 1px 3px rgba(0,0,0,0.4) !important;
+}
+
+/* ─── Badges ─────────────────────────────────────────────────── */
+html.dark span[class*="bg-teal-50"],
+html.dark div[class*="bg-teal-50"] { background-color: rgba(14,165,179,0.12) !important; }
+html.dark span[class*="bg-amber-50"],
+html.dark div[class*="bg-amber-50"] { background-color: rgba(245,158,11,0.1) !important; }
+html.dark span[class*="bg-red-50"],
+html.dark div[class*="bg-red-50"] { background-color: rgba(239,68,68,0.08) !important; }
+html.dark span[class*="bg-emerald"],
+html.dark div[class*="bg-emerald"] { background-color: rgba(16,185,129,0.1) !important; }
+html.dark span[class*="bg-green-50"],
+html.dark div[class*="bg-green-50"] { background-color: rgba(16,185,129,0.1) !important; }
+html.dark span[class*="bg-purple-50"],
+html.dark div[class*="bg-purple-50"] { background-color: rgba(147,51,234,0.1) !important; }
+
+/* ─── Chat Bubbles ───────────────────────────────────────────── */
+html.dark div[class*="bg-white"][class*="text-slate-7"] {
+  background-color: #0b1120 !important;
+  color: #e2e8f0 !important;
+}
+
+/* ─── Scrollbar Dark ─────────────────────────────────────────── */
+html.dark ::-webkit-scrollbar-thumb { background: #1a2940; }
+html.dark ::-webkit-scrollbar-thumb:hover { background: #2a3f5f; }
+
+/* ─── SweetAlert2 Dark ───────────────────────────────────────── */
+html.dark .swal2-popup { background: #111c2e !important; color: #e2e8f0 !important; }
+html.dark .swal2-title { color: #f1f5f9 !important; }
+html.dark .swal2-html-container { color: #8b9cb8 !important; }
+html.dark .swal2-input { background: #0b1120 !important; border-color: #1a2940 !important; color: #e2e8f0 !important; }
+
+/* ─── ApexCharts Dark ────────────────────────────────────────── */
+html.dark .apexcharts-canvas { background: transparent !important; }
+html.dark .apexcharts-canvas text { fill: #5f7590 !important; }
+html.dark .apexcharts-gridline { stroke: #1a2940 !important; }
+html.dark .apexcharts-xaxis-tick { stroke: #1a2940 !important; }
+html.dark .apexcharts-tooltip { background: #111c2e !important; border-color: #1a2940 !important; color: #e2e8f0 !important; }
+html.dark .apexcharts-tooltip-title { background: #0b1120 !important; border-color: #1a2940 !important; }
+html.dark .apexcharts-legend-text { color: #8b9cb8 !important; }
+
+/* ─── Reduce motion untuk perangkat low-end ──────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
